@@ -1,19 +1,12 @@
+// backend/prisma/schema.prisma
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
-}
-
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  leads     Lead[]
 }
 
 enum LeadStatus {
@@ -33,11 +26,19 @@ enum LeadSource {
   other
 }
 
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Lead {
-  id               String      @id @default(cuid())
+  id               String     @id @default(cuid())
   first_name       String
   last_name        String
-  email            String      @unique
+  email            String     @unique
   phone            String?
   company          String?
   city             String?
@@ -45,11 +46,15 @@ model Lead {
   source           LeadSource
   status           LeadStatus
   score            Int
-  lead_value       Float
+  // NUMERIC(10,2) in Postgres to keep two decimals
+  lead_value       Decimal    @db.Decimal(10, 2)
   last_activity_at DateTime?
-  is_qualified     Boolean     @default(false)
-  created_at       DateTime    @default(now())
-  updated_at       DateTime    @updatedAt
-  ownerId          String?
-  owner            User?       @relation(fields: [ownerId], references: [id])
+  is_qualified     Boolean    @default(false)
+  created_at       DateTime   @default(now())
+  updated_at       DateTime   @updatedAt
+
+  @@index([company])
+  @@index([city])
+  @@index([status])
+  @@index([source])
 }
